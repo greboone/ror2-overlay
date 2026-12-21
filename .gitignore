@@ -1,0 +1,17 @@
+# Compiled binaries & build outputs
+*.exe
+*.dll
+*.pdb
+*.tmp
+bin/
+obj/
+
+# Extracted game assets (exported locally at runtime)
+assets/**/*.png
+assets/export_done.txt
+
+# Editor / OS clutter
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini
