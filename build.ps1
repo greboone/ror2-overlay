@@ -46,6 +46,11 @@ $argsList = @(
     "/out:$outExe"
 )
 
+$icoPath = Join-Path $PSScriptRoot "assets\ror2-companion.ico"
+if (Test-Path $icoPath) {
+    $argsList += "/win32icon:$icoPath"
+}
+
 foreach ($r in $refs) {
     $argsList += "/reference:$r"
 }

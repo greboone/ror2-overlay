@@ -9,6 +9,7 @@ obj/
 # Extracted game assets (exported locally at runtime)
 assets/**/*.png
 assets/export_done.txt
+!assets/ror2-companion.ico
 
 # Editor / OS clutter
 .vs/

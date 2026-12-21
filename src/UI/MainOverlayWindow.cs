@@ -134,24 +134,42 @@ namespace RoR2Companion.UI
             DockPanel line1 = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 7) };
 
             StackPanel brandLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Border logoDot = new Border
+            ImageSource appIconImg = TryLoadEmbeddedAppIcon();
+            if (appIconImg != null)
             {
-                Width = 22,
-                Height = 22,
-                CornerRadius = new CornerRadius(5),
-                Background = Theme.AccentTeal,
-                Margin = new Thickness(0, 0, 7, 0),
-                Child = new TextBlock
+                Icon = appIconImg;
+                Image brandImg = new Image
                 {
-                    Text = "⚡",
-                    FontSize = 13,
-                    FontWeight = FontWeights.ExtraBold,
-                    Foreground = Theme.TextDark,
-                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Source = appIconImg,
+                    Width = 24,
+                    Height = 24,
+                    Margin = new Thickness(0, 0, 7, 0),
                     VerticalAlignment = VerticalAlignment.Center
-                }
-            };
-            brandLeft.Children.Add(logoDot);
+                };
+                RenderOptions.SetBitmapScalingMode(brandImg, BitmapScalingMode.HighQuality);
+                brandLeft.Children.Add(brandImg);
+            }
+            else
+            {
+                Border logoDot = new Border
+                {
+                    Width = 22,
+                    Height = 22,
+                    CornerRadius = new CornerRadius(5),
+                    Background = Theme.AccentTeal,
+                    Margin = new Thickness(0, 0, 7, 0),
+                    Child = new TextBlock
+                    {
+                        Text = "⚡",
+                        FontSize = 13,
+                        FontWeight = FontWeights.ExtraBold,
+                        Foreground = Theme.TextDark,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+                brandLeft.Children.Add(logoDot);
+            }
             brandLeft.Children.Add(Theme.CreateLabel("ROR2", 14, Theme.TextPrimary, FontWeights.ExtraBold));
             TextBlock subBrand = Theme.CreateLabel("COMPANION", 14, Theme.AccentTeal, FontWeights.Light);
             subBrand.Margin = new Thickness(4, 0, 0, 0);
@@ -489,6 +507,31 @@ namespace RoR2Companion.UI
             sp.Children.Add(lbl);
             sp.Children.Add(valueText);
             return sp;
+        }
+
+        private static ImageSource TryLoadEmbeddedAppIcon()
+        {
+            try
+            {
+                string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                if (!string.IsNullOrEmpty(exePath) && System.IO.File.Exists(exePath))
+                {
+                    using (System.Drawing.Icon ico = System.Drawing.Icon.ExtractAssociatedIcon(exePath))
+                    {
+                        if (ico != null)
+                        {
+                            ImageSource src = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(
+                                ico.Handle,
+                                Int32Rect.Empty,
+                                System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+                            src.Freeze();
+                            return src;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
         }
 
         private void OnHeaderDrag(object sender, MouseButtonEventArgs e)

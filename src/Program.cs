@@ -516,9 +516,18 @@ namespace RoR2Companion
         {
             try
             {
+                Icon appIcon = null;
+                try
+                {
+                    string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                    if (!string.IsNullOrEmpty(exePath) && System.IO.File.Exists(exePath))
+                        appIcon = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
+                }
+                catch { }
+
                 _trayIcon = new System.Windows.Forms.NotifyIcon
                 {
-                    Icon = SystemIcons.Shield,
+                    Icon = appIcon ?? SystemIcons.Shield,
                     Text = "RoR2 Companion (Alt+R Painel | Alt+S Scan | Alt+M Modo)",
                     Visible = true
                 };

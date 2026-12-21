@@ -1,0 +1,83 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile RoR2Companion.exe
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+
+      - name: Run automated self-tests
+        shell: powershell
+        run: |
+          $p = Start-Process -FilePath .\RoR2Companion.exe -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Package Release ZIP
+        shell: powershell
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $stageDir = Join-Path $env:RUNNER_TEMP "RoR2Companion-$tag-win64"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "bepinex-bridge") | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "assets") | Out-Null
+
+          Copy-Item .\RoR2Companion.exe $stageDir
+          Copy-Item .\README.md $stageDir
+          Copy-Item .\AGENTS.md $stageDir
+          Copy-Item .\build-all.bat $stageDir
+          Copy-Item .\build.ps1 $stageDir
+          Copy-Item .\assets\ror2-companion.ico (Join-Path $stageDir "assets") -ErrorAction SilentlyContinue
+          Copy-Item .\bepinex-bridge\RoR2CompanionBridge.cs (Join-Path $stageDir "bepinex-bridge")
+          Copy-Item .\bepinex-bridge\build-and-install-mod.ps1 (Join-Path $stageDir "bepinex-bridge")
+          Copy-Item .\bepinex-bridge\README-MOD.md (Join-Path $stageDir "bepinex-bridge")
+
+          $zipPath = Join-Path $PWD "RoR2Companion-$tag-win64.zip"
+          Compress-Archive -Path "$stageDir\*" -DestinationPath $zipPath -Force
+          echo "ZIP_PATH=$zipPath" >> $env:GITHUB_ENV
+          echo "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: RoR2 Companion ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          body: |
+            ## Risk of Rain 2 Companion Overlay ${{ env.RELEASE_TAG }}
+
+            > Projeto desenvolvido com auxilio de Inteligencia Artificial (IA).
+
+            ### Como usar
+            1. Baixe **`RoR2Companion-${{ env.RELEASE_TAG }}-win64.zip`** abaixo e extraia.
+            2. **Sem mods (Vanilla OCR):** abra diretamente o `RoR2Companion.exe`.
+            3. **Modo Completo ao Vivo (BepInEx somente leitura — recomendado):** feche o Risk of Rain 2 e rode:
+               ```powershell
+               powershell -ExecutionPolicy Bypass -File .\bepinex-bridge\build-and-install-mod.ps1
+               ```
+            4. Abra o `RoR2Companion.exe` e inicie o Risk of Rain 2 pela Steam!
+
+            *Nenhum SDK externo e necessario — funciona nativamente no Windows 10/11 (.NET Framework 4.x).*
+          files: |
+            ${{ env.ZIP_PATH }}
+            RoR2Companion.exe
